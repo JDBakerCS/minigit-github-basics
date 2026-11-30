@@ -12,6 +12,7 @@ add_library(minigit_paths
     src/IndexTable.cpp
     src/SnapshotStore.cpp
     src/MiniGitRepository.cpp
+    src/AddFile.cpp
 )
 
 target_include_directories(minigit_paths PUBLIC include)
@@ -39,6 +40,12 @@ if(BUILD_TESTING)
     add_executable(initialization_tests tests/InitializationTests.cpp)
     target_link_libraries(initialization_tests PRIVATE minigit_paths)
     add_test(NAME initialization_tests COMMAND initialization_tests)
+
+    # use temporary index methods until the index work is merged
+    add_executable(add_file_tests tests/AddFileTests.cpp)
+    target_compile_definitions(add_file_tests PRIVATE MINIGIT_M3_INDEX_TEST_SHIM)
+    target_link_libraries(add_file_tests PRIVATE minigit_paths)
+    add_test(NAME add_file_tests COMMAND add_file_tests)
 
     add_test(NAME minigit_init_integration
         COMMAND ${CMAKE_COMMAND}
