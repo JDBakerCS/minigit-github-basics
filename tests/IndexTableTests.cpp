@@ -26,7 +26,7 @@ bool testIndexReadWrite() {
     const auto temp = fs::temp_directory_path() / "m3-1-tests";
     fs::remove_all(temp);
     fs::create_directories(temp / ".minigit");
-    std::ofstream(temp / ".minigit" / "index.txt").close();  
+    std::ofstream(temp / ".minigit" / "index.txt").close();   // empty, like after init
 
     const minigit::RepositoryPaths paths(temp);
     minigit::FileSystem fileSystem;
@@ -62,6 +62,16 @@ bool testIndexReadWrite() {
     }
     passed = check(threw, "empty path throws") && passed;
     passed = check(readIndex(indexFile) == "keep.txt\n", "index unchanged after rejected save") && passed;
+
+    // Error case: a path with \r is rejected and the index is unchanged.
+    threw = false;
+    try {
+        index.savePaths({"ok.txt", "bad\rname.txt"});
+    } catch (const std::runtime_error&) {
+        threw = true;
+    }
+    passed = check(threw, "path with \\r throws") && passed;
+    passed = check(readIndex(indexFile) == "keep.txt\n", "index unchanged after \\r path") && passed;
 
     // Error case: a missing index.txt throws.
     fs::remove(indexFile);

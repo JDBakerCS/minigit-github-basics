@@ -34,7 +34,8 @@ std::vector<std::string> IndexTable::loadPaths() const {
 void IndexTable::savePaths(const std::vector<std::string>& entries) {
     std::vector<std::string> paths;
     for (const std::string& entry : entries) {
-        if (entry.empty() || entry.find('\n') != std::string::npos) {
+        if (entry.empty() || entry.find('\n') != std::string::npos ||
+            entry.find('\r') != std::string::npos) {
             throw std::runtime_error("Invalid index entry: " + entry);
         }
         paths.push_back(std::filesystem::path(entry).generic_string());
@@ -51,4 +52,4 @@ void IndexTable::savePaths(const std::vector<std::string>& entries) {
     fileSystem_.writeBytesSafely(indexFile_, bytes);
 }
 
-} 
+} // namespace minigit
