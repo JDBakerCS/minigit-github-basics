@@ -41,9 +41,11 @@ if(BUILD_TESTING)
     target_link_libraries(initialization_tests PRIVATE minigit_paths)
     add_test(NAME initialization_tests COMMAND initialization_tests)
 
-    # use temporary index methods until the index work is merged
+    add_executable(index_table_tests tests/IndexTableTests.cpp)
+    target_link_libraries(index_table_tests PRIVATE minigit_paths)
+    add_test(NAME index_table_tests COMMAND index_table_tests)
+
     add_executable(add_file_tests tests/AddFileTests.cpp)
-    target_compile_definitions(add_file_tests PRIVATE MINIGIT_M3_INDEX_TEST_SHIM)
     target_link_libraries(add_file_tests PRIVATE minigit_paths)
     add_test(NAME add_file_tests COMMAND add_file_tests)
 

@@ -1,58 +1,13 @@
 #include "MiniGitRepository.hpp"
 
-#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <vector>
 
 namespace fs = std::filesystem;
-
-// the index methods are still being built on another branch
-// this test version lets the add tests run before the index work is merged
-#ifdef MINIGIT_M3_INDEX_TEST_SHIM
-namespace {
-bool failNextIndexSave = false;
-}
-
-namespace minigit {
-std::vector<std::string> IndexTable::loadPaths() const {
-    const auto bytes = fileSystem_.readBytes(indexFile_);
-    std::istringstream input(std::string(bytes.begin(), bytes.end()));
-    std::vector<std::string> paths;
-    std::string path;
-    while (std::getline(input, path)) {
-        paths.push_back(path);
-    }
-    return paths;
-}
-
-void IndexTable::savePaths(const std::vector<std::string>& entries) {
-    // simulate one failed index write to check the rollback
-    if (failNextIndexSave) {
-        failNextIndexSave = false;
-        throw std::runtime_error("Test index write failure.");
-    }
-    auto paths = entries;
-    for (auto& path : paths) {
-        if (path.empty() || path.find_first_of("\r\n") != std::string::npos) {
-            throw std::runtime_error("Invalid index path.");
-        }
-        std::replace(path.begin(), path.end(), '\\', '/');
-    }
-    std::sort(paths.begin(), paths.end());
-    paths.erase(std::unique(paths.begin(), paths.end()), paths.end());
-    std::string content;
-    for (const auto& path : paths) {
-        content += path + '\n';
-    }
-    fileSystem_.writeBytesSafely(indexFile_, FileBytes(content.begin(), content.end()));
-}
-} // namespace minigit
-#endif
 
 namespace {
 
@@ -212,7 +167,6 @@ void testFailedStageCopyPreservesData() {
             "Failed Stage copy changed prior data.");
 }
 
-#ifdef MINIGIT_M3_INDEX_TEST_SHIM
 void testFailedIndexWriteRestoresStage() {
     TemporaryProject project;
     TestRepository test(project.root);
@@ -220,7 +174,10 @@ void testFailedIndexWriteRestoresStage() {
     writeText(project.root / "notes.txt", "old");
     require(test.repository.addFile("notes.txt") == 0, "Setup add failed.");
     writeText(project.root / "notes.txt", "new");
-    failNextIndexSave = true;
+    auto blockedWorkspace = test.paths.indexFile();
+    blockedWorkspace += ".tmp";
+    // Block the real IndexTable save without changing the existing index.
+    fs::create_directory(blockedWorkspace);
     const auto failedExisting = runAdd(test.repository, "notes.txt");
     require(failedExisting.code == 1 &&
                 failedExisting.error.find("Error:") != std::string::npos,
@@ -232,7 +189,6 @@ void testFailedIndexWriteRestoresStage() {
 
     fs::create_directory(project.root / "docs");
     writeText(project.root / "docs/a.txt", "new file");
-    failNextIndexSave = true;
     const auto failedNew = runAdd(test.repository, "docs/a.txt");
     require(failedNew.code == 1 &&
                 failedNew.error.find("Error:") != std::string::npos,
@@ -242,7 +198,6 @@ void testFailedIndexWriteRestoresStage() {
                 readText(test.paths.indexFile()) == "notes.txt\n",
             "Failed add left new Stage content or folders.");
 }
-#endif
 
 } // namespace
 
@@ -252,9 +207,7 @@ int main() {
         testSubfolder();
         testRejectedPaths();
         testFailedStageCopyPreservesData();
-#ifdef MINIGIT_M3_INDEX_TEST_SHIM
         testFailedIndexWriteRestoresStage();
-#endif
         std::cout << "Add file checks passed\n";
         return 0;
     } catch (const std::exception& error) {
