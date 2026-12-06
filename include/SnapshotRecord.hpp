@@ -3,6 +3,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace minigit {
 
@@ -14,6 +15,8 @@ struct SnapshotRecord {
     std::string id;                          // the snapshot's ID
     std::string message;                     // commit message, exactly as typed
     std::optional<std::string> previousId;   // empty for the first snapshot
+    std::string utcTime;                     // yyyy-mm-ddThh:mm:ssZ
+    std::vector<std::string> selectedPaths;  // paths staged for this commit
     Snapshot files;                          // every recorded file and its bytes
 };
 

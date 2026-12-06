@@ -24,8 +24,8 @@ public:
     std::vector<SnapshotRecord> collectHistory() const;           // M5
 
 private:
+    const RepositoryPaths& paths_;
     std::filesystem::path headFile_;      // .minigit/HEAD
-    std::filesystem::path commitsRoot_;   // .minigit/commits
     FileSystem& fileSystem_;              // file access
 };
 
