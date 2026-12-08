@@ -21,6 +21,10 @@ Running `init` in a valid repository prints a message and changes nothing.
 | `HEAD` | Latest snapshot ID; empty means no commits | `commit` updates; `status` and `log` read |
 | `commits/<id>/` | Record metadata and complete snapshot; absent until the first commit | `commit` creates; `status` and `log` read through SnapshotStore |
 | `commits/<id>/files/<relativePath>` | Exact recorded bytes (existing `committedFile()` location) | `commit` writes; snapshot readers read |
+| `commits/<id>/parent.txt` | Previous ID, or empty for the first commit | `commit` writes; `log` reads |
+| `commits/<id>/message.txt` | Exact message bytes | `commit` writes; `log` reads |
+| `commits/<id>/time.txt` | UTC time in `YYYY-MM-DDTHH:MM:SSZ` form | `commit` writes; `log` reads |
+| `commits/<id>/index.txt` | Copy of the selected paths at commit time | `commit` writes; record readers read |
 
 ## index.txt format
 - One project-relative path per line, each line ending in `\n`.
@@ -31,4 +35,5 @@ Running `init` in a valid repository prints a message and changes nothing.
 ## Rules
 - An empty `HEAD` means there are no commits yet.
 - Record metadata is kept separate from user file paths, so their names cannot collide.
-- The record metadata filenames and how the message, previous ID, and non-empty HEAD are written are defined later, outside this issue.
+- Commit IDs are positive decimal numbers without leading zeroes. The first is `1`; later IDs advance from the number in `HEAD`. A non-empty `HEAD` contains only the current ID, with no newline.
+- A saved index uses the same format as the live index. A complete record includes every tracked file, including unchanged files. Saving a record leaves the live HEAD, index, Stage, and Working files alone.
