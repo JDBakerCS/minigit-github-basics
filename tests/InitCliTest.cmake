@@ -139,6 +139,10 @@ runMinigit("${argumentsProject}" 1 "Error:" status)
 runMinigit("${argumentsProject}" 1 "Error:" init extra)
 runMinigit("${argumentsProject}" 1 "Error:" add)
 runMinigit("${argumentsProject}" 1 "Error:" add notes.txt extra.txt)
+runMinigit("${argumentsProject}" 1 "Error: 'commit' requires -m" commit -m)
+runMinigit("${argumentsProject}" 1 "Error: 'commit' requires -m" commit --message "First commit")
+runMinigit("${argumentsProject}" 1 "Error: 'commit' requires -m" commit -m "First commit" extra)
+runMinigit("${argumentsProject}" 1 "Error: too many arguments for 'log'" log extra)
 if(EXISTS "${argumentsProject}/.minigit")
     message(FATAL_ERROR "Invalid command created metadata.")
 endif()
@@ -187,5 +191,82 @@ foreach(rejectedPath IN ITEMS missing.txt docs ../outside.txt .minigit/index.txt
 endforeach()
 
 checkText("${addMetadata}/HEAD" "")
+
+# Commit and log require an initialized repository.
+set(commitProject "${testRoot}/commit-log")
+file(MAKE_DIRECTORY "${commitProject}")
+runMinigit("${commitProject}" 1 "Error:" commit -m "Outside repo")
+runMinigit("${commitProject}" 1 "Error:" log)
+if(EXISTS "${commitProject}/.minigit")
+    message(FATAL_ERROR "A command outside a repository created metadata.")
+endif()
+
+# An empty stage cannot be committed, and a new repo has no history.
+runMinigit("${commitProject}" 0 "Initialized" init)
+runMinigit("${commitProject}" 1 "Error:" commit -m "Empty stage")
+runMinigit("${commitProject}" 0 "No commits yet" log)
+checkEmptyLayout("${commitProject}")
+
+# Save two commits and read their IDs and UTC times from the saved records.
+set(commitMetadata "${commitProject}/.minigit")
+
+file(WRITE "${commitProject}/notes.txt" "First version\n")
+runMinigit("${commitProject}" 0 "" add notes.txt)
+runMinigit("${commitProject}" 0 "" commit -m "First CLI commit")
+file(READ "${commitMetadata}/HEAD" firstId)
+string(STRIP "${firstId}" firstId)
+file(READ "${commitMetadata}/commits/${firstId}/time.txt" firstTime)
+string(STRIP "${firstTime}" firstTime)
+
+file(WRITE "${commitProject}/notes.txt" "Second version\n")
+runMinigit("${commitProject}" 0 "" add notes.txt)
+runMinigit("${commitProject}" 0 "" commit -m "Second CLI commit")
+file(READ "${commitMetadata}/HEAD" secondId)
+string(STRIP "${secondId}" secondId)
+file(READ "${commitMetadata}/commits/${secondId}/time.txt" secondTime)
+string(STRIP "${secondTime}" secondTime)
+
+if("${firstId}" STREQUAL "" OR "${secondId}" STREQUAL "" OR
+   "${firstId}" STREQUAL "${secondId}" OR
+   "${firstTime}" STREQUAL "" OR "${secondTime}" STREQUAL "")
+    message(FATAL_ERROR "Expected distinct commit IDs and saved UTC times.")
+endif()
+
+# Verify both log entries, newest first.
+execute_process(
+    COMMAND "${MINIGIT_EXECUTABLE}" log
+    WORKING_DIRECTORY "${commitProject}"
+    RESULT_VARIABLE logResult
+    OUTPUT_VARIABLE logOutput
+    ERROR_VARIABLE logError
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+)
+if(NOT "${logResult}" STREQUAL "0")
+    message(FATAL_ERROR "minigit log exited ${logResult}: ${logOutput}${logError}")
+endif()
+
+string(REPLACE "\r\n" "\n" logOutput "${logOutput}")
+string(REPLACE "\n" ";" logLines "${logOutput}")
+list(LENGTH logLines lineCount)
+if(NOT lineCount EQUAL 2)
+    message(FATAL_ERROR "Expected two log entries: ${logOutput}")
+endif()
+
+list(GET logLines 0 newestLine)
+list(GET logLines 1 oldestLine)
+
+foreach(expectedText IN ITEMS "${secondId}" "${secondTime}" "Second CLI commit")
+    string(FIND "${newestLine}" "${expectedText}" position)
+    if(position EQUAL -1)
+        message(FATAL_ERROR "Newest log entry is missing '${expectedText}': ${newestLine}")
+    endif()
+endforeach()
+
+foreach(expectedText IN ITEMS "${firstId}" "${firstTime}" "First CLI commit")
+    string(FIND "${oldestLine}" "${expectedText}" position)
+    if(position EQUAL -1)
+        message(FATAL_ERROR "Oldest log entry is missing '${expectedText}': ${oldestLine}")
+    endif()
+endforeach()
 
 file(REMOVE_RECURSE "${testRoot}")
