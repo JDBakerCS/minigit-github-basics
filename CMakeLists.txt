@@ -13,6 +13,7 @@ add_library(minigit_paths
     src/SnapshotStore.cpp
     src/MiniGitRepository.cpp
     src/AddFile.cpp
+    src/Commit.cpp
 )
 
 target_include_directories(minigit_paths PUBLIC include)
@@ -52,6 +53,10 @@ if(BUILD_TESTING)
     add_executable(snapshot_store_tests tests/SnapshotStoreTests.cpp)
     target_link_libraries(snapshot_store_tests PRIVATE minigit_paths)
     add_test(NAME snapshot_store_tests COMMAND snapshot_store_tests)
+
+    add_executable(commit_tests tests/CommitTests.cpp)
+    target_link_libraries(commit_tests PRIVATE minigit_paths)
+    add_test(NAME commit_tests COMMAND commit_tests)
 
     add_test(NAME minigit_init_integration
         COMMAND ${CMAKE_COMMAND}
