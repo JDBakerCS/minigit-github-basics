@@ -14,6 +14,7 @@ add_library(minigit_paths
     src/MiniGitRepository.cpp
     src/AddFile.cpp
     src/Commit.cpp
+    src/Log.cpp
 )
 
 target_include_directories(minigit_paths PUBLIC include)
@@ -38,6 +39,7 @@ if(BUILD_TESTING)
     add_executable(interface_headers_tests tests/InterfaceHeadersTests.cpp)
     target_link_libraries(interface_headers_tests PRIVATE minigit_paths)
     add_test(NAME interface_headers_tests COMMAND interface_headers_tests)
+
     add_executable(initialization_tests tests/InitializationTests.cpp)
     target_link_libraries(initialization_tests PRIVATE minigit_paths)
     add_test(NAME initialization_tests COMMAND initialization_tests)
@@ -57,6 +59,10 @@ if(BUILD_TESTING)
     add_executable(commit_tests tests/CommitTests.cpp)
     target_link_libraries(commit_tests PRIVATE minigit_paths)
     add_test(NAME commit_tests COMMAND commit_tests)
+
+    add_executable(log_tests tests/LogTests.cpp)
+    target_link_libraries(log_tests PRIVATE minigit_paths)
+    add_test(NAME log_tests COMMAND log_tests)
 
     add_test(NAME minigit_init_integration
         COMMAND ${CMAKE_COMMAND}
