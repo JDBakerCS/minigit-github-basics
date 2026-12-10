@@ -40,7 +40,14 @@ int MiniGitRepository::log() const {
         }
 
         for (const SnapshotRecord& record : history) {
-            std::cout << record.id << "  " << record.utcTime << "  " << record.message << '\n';
+            // keep each commit on one line
+            std::string message = record.message;
+            for (char& c : message) {
+                if (c == '\n' || c == '\r') {
+                    c = ' ';
+                }
+            }
+            std::cout << record.id << "  " << record.utcTime << "  " << message << '\n';
         }
         return 0;
     } catch (const std::exception& error) {

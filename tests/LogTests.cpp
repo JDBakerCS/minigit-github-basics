@@ -99,6 +99,14 @@ bool testLog() {
                    "two commits print newest first") && passed;
     passed = check(readText(paths.headFile()) == "2", "log does not change HEAD") && passed;
 
+    // A message with a newline still prints on one line.
+    writeText(commits / "2" / "message.txt", "second\nline");
+    result = runLog(repository);
+    passed = check(result.code == 0 &&
+                   result.out == "2  2026-11-30T18:45:00Z  second line\n"
+                                 "1  2026-11-30T18:30:00Z  first\n",
+                   "multi-line message prints on one line") && passed;
+
     // Error case: HEAD points to a missing commit.
     writeText(paths.headFile(), "3");
     result = runLog(repository);
