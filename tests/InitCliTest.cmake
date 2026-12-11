@@ -212,6 +212,24 @@ set(commitMetadata "${commitProject}/.minigit")
 
 file(WRITE "${commitProject}/notes.txt" "First version\n")
 runMinigit("${commitProject}" 0 "" add notes.txt)
+
+# Pass an explicit empty argument because expanding ARGN drops it.
+snapshotTree("${commitProject}" beforeEmptyMessage)
+execute_process(
+    COMMAND "${MINIGIT_EXECUTABLE}" commit -m ""
+    WORKING_DIRECTORY "${commitProject}"
+    RESULT_VARIABLE emptyMessageResult
+    ERROR_VARIABLE emptyMessageError
+)
+if(NOT "${emptyMessageResult}" STREQUAL "1" OR
+   NOT "${emptyMessageError}" MATCHES "Error: Commit message must not be empty")
+    message(FATAL_ERROR "Expected commit -m with an empty message to fail: ${emptyMessageError}")
+endif()
+snapshotTree("${commitProject}" afterEmptyMessage)
+if(NOT beforeEmptyMessage STREQUAL afterEmptyMessage)
+    message(FATAL_ERROR "A rejected empty commit message changed repository files.")
+endif()
+
 runMinigit("${commitProject}" 0 "" commit -m "First CLI commit")
 file(READ "${commitMetadata}/HEAD" firstId)
 string(STRIP "${firstId}" firstId)
