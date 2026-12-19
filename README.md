@@ -1,10 +1,22 @@
-# CSC350 MiniGit Week 1: C++, Git, and GitHub
+﻿# MiniGit — CSC350 Software Development
 
-A beginner-friendly C++17 classroom repository for learning filesystem paths, CMake, local testing, GitHub Issues, pull requests, code review, and CI. Start with [`docs/tutorial.md`](docs/tutorial.md), then choose a small task from [`TODO.md`](TODO.md).
+MiniGit is a C++17 command-line version control system that lets you initialize a local repository, stage files, save snapshots, and view commit history.
 
-## Windows setup
+## Team Members
 
-Install Visual Studio 2022 with **Desktop development with C++** and the CMake tools. Clone with GitHub Desktop, then open the project folder in Visual Studio. Use the CMake configure/build buttons or a Developer PowerShell from the repository root:
+- James D. Baker — Team Leader
+- Estefany Pena
+- Talha Alom Chowdhury
+
+## Requirements
+
+- A C++17 compiler
+- CMake 3.20 or later
+- On Windows, Visual Studio 2022 with **Desktop development with C++** and the CMake tools
+
+## Build and Test
+
+Run these commands from the project root in Developer PowerShell.
 
 ```powershell
 cmake -S . -B build
@@ -12,14 +24,49 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-## Classroom workflow
+GitHub Actions also builds and tests MiniGit on Windows and Ubuntu.
 
-1. Read the task in `TODO.md` and create or open its GitHub Issue.
-2. Create a branch for that one Issue.
-3. Implement the smallest useful change and its test.
-4. Configure, build, and run CTest locally.
-5. Push the branch and open a PR; explain the change and test evidence.
-6. Review a classmate's PR and respond to feedback.
-7. Merge only after the required review and CI checks pass.
+## Supported Commands
 
-See [`docs/tutorial.md`](docs/tutorial.md) for the end-to-end walkthrough. Supporting material is in `docs/`, and starter Issue descriptions are in `issue-drafts/`.
+| Command | Description |
+| --- | --- |
+| `minigit init` | Creates a `.minigit` repository in the current directory. |
+| `minigit add <file>` | Stages the current contents of a file. Run it again to include later edits. |
+| `minigit commit -m "<message>"` | Saves a complete snapshot of tracked files using the staged changes. |
+| `minigit log` | Displays commit IDs, UTC timestamps, and messages, newest first. |
+
+## Example Usage
+
+After building with Visual Studio, run this example from the project root in PowerShell. It creates a new demo folder and saves two versions of `notes.txt`.
+
+```powershell
+$minigit = (Resolve-Path .\build\Release\minigit.exe).Path
+$demo = New-Item -ItemType Directory -Path .\MiniGitDemo -ErrorAction Stop
+Push-Location $demo.FullName
+
+& $minigit init
+
+Set-Content notes.txt "First version"
+& $minigit add notes.txt
+& $minigit commit -m "Initial commit"
+
+Set-Content notes.txt "Second version"
+& $minigit add notes.txt
+& $minigit commit -m "Updated notes"
+
+& $minigit log
+Pop-Location
+```
+
+The log should show `Updated notes` first, followed by `Initial commit`. Use a new folder name to repeat the demo.
+
+## Error Handling
+
+Successful commands return exit code `0`. Invalid commands and failed operations print a message beginning with `Error:` and return exit code `1`.
+
+## Project Resources
+
+- [Storage Format](docs/storage-format.md)
+- [Project Board](https://github.com/users/JDBakerCS/projects/5/views/1)
+- [Milestones](https://github.com/JDBakerCS/minigit-github-basics/milestones)
+- [GitHub Actions](https://github.com/JDBakerCS/minigit-github-basics/actions)
